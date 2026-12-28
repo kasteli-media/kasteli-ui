@@ -13,6 +13,10 @@ class FakeTv {
   bool accept = true;
   bool rejectSignature = false;
   String state = 'Active';
+  String? processing;
+
+  /// Conexión abierta que ya no contesta, como tras dormirse el móvil.
+  bool mute = false;
   final _sockets = <WebSocket>[];
 
   int get port => _server.port;
@@ -69,7 +73,15 @@ class FakeTv {
           'wifiInfo': {'macAddress': ''},
         });
       case 'com.webos.service.tvpower/power/getPowerState':
-        send('response', {'returnValue': true, 'state': state});
+        if (mute) {
+          mute = false; // la siguiente conexión sí contesta
+          return;
+        }
+        send('response', {
+          'returnValue': true,
+          'state': state,
+          'processing': ?processing,
+        });
       case 'com.webos.applicationManager/listLaunchPoints':
         send('response', {
           'returnValue': true,
@@ -165,6 +177,31 @@ void main() {
     expect(fake.seen.last['payload'], {'mute': false});
     await expectLater(t.play(), throwsProblem);
     await t.close();
+  });
+
+  test('una tele encendida no se da por apagada', () async {
+    final t = tv(key: 'k1');
+    await t.connect();
+    fake.processing = 'LastInput Ready';
+    expect(await t.isOn(), isTrue);
+    fake
+      ..processing = null
+      ..state = 'Screen Saver';
+    expect(await t.isOn(), isTrue);
+    fake
+      ..processing = 'Request Power Off'
+      ..state = 'Active';
+    expect(await t.isOn(), isFalse);
+  });
+
+  test('con la conexión muerta conecta de nuevo sin decir que enciende', () async {
+    final t = tv(key: 'k1');
+    await t.connect();
+    fake.mute = true;
+    var waking = 0;
+    await t.ensureOn(onWaking: () => waking++);
+    expect(waking, 0);
+    expect(t.connected, isTrue);
   });
 
   test('ensureOn espera a que encienda', () async {
