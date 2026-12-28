@@ -1,0 +1,11 @@
+name: webos_remote
+description: "Mando de teles LG (webOS) por la red de casa: buscar, emparejar, encender, abrir apps y pulsar teclas. Dart puro."
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
