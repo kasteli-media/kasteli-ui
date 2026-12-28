@@ -230,6 +230,7 @@ class WebosTv {
   Future<Map<String, dynamic>> request(
     String path, [
     Map<String, dynamic> payload = const {},
+    Duration limit = const Duration(seconds: 10),
   ]) async {
     final socket = _socket;
     if (socket == null) {
@@ -247,9 +248,15 @@ class WebosTv {
     );
     final Map<String, dynamic> m;
     try {
-      m = await done.future.timeout(const Duration(seconds: 10));
+      m = await done.future.timeout(limit);
     } on TimeoutException {
       _waiting.remove(id);
+      // Tras dormirse el móvil la conexión parece abierta y ya no lleva a nadie:
+      // se tira, o las órdenes siguientes esperarían lo mismo para nada.
+      if (identical(_socket, socket)) {
+        _dropped();
+        unawaited(socket.close());
+      }
       throw TvException(TvProblem.unreachable, '$path: timeout');
     }
     final body = m['payload'] as Map<String, dynamic>? ?? const {};
@@ -320,11 +327,18 @@ class WebosTv {
     }
   }
 
-  /// true con la pantalla encendida; en reposo la tele también contesta.
+  /// false en reposo o apagándose, que la tele también contesta. Cualquier otra
+  /// cosa es encendida: hay estados de paso y salvapantallas con ella en marcha.
   Future<bool> isOn() async {
     try {
-      final p = await request('com.webos.service.tvpower/power/getPowerState');
-      return p['state'] == 'Active' && p['processing'] == null;
+      final p = await request(
+        'com.webos.service.tvpower/power/getPowerState',
+        const {},
+        const Duration(seconds: 3),
+      );
+      const off = {'Power Off', 'Suspend', 'Active Standby'};
+      const leaving = {'Request Power Off', 'Request Suspend', 'Prepare Suspend'};
+      return !off.contains(p['state']) && !leaving.contains(p['processing']);
     } on TvException catch (e) {
       // Las viejas no tienen esta orden, y apagadas no contestan a nada.
       if (e.problem == TvProblem.refused) return true;
@@ -341,12 +355,18 @@ class WebosTv {
   }) async {
     final end = DateTime.now().add(limit);
     var waking = false;
+    var reused = connected;
     while (true) {
       try {
         await connect();
         if (await isOn()) return;
       } on TvException catch (e) {
         if (e.problem == TvProblem.denied) rethrow;
+        // Lo muerto puede ser la conexión de antes, no la tele: probar con otra.
+        if (reused) {
+          reused = false;
+          continue;
+        }
       }
       if (!waking) {
         waking = true;
