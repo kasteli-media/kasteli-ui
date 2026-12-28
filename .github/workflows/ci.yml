@@ -25,3 +25,6 @@ jobs:
       - name: desktop_window
         working-directory: packages/desktop_window
         run: flutter pub get && flutter analyze
+      - name: webos_remote
+        working-directory: packages/webos_remote
+        run: dart pub get && dart analyze && dart test
