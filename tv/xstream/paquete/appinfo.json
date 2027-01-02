@@ -1,0 +1,15 @@
+{
+  "id": "com.kasteli.xstream",
+  "version": "1.0.0",
+  "vendor": "Kasteli",
+  "type": "web",
+  "main": "index.html",
+  "title": "XStream",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0f0f0f",
+  "iconColor": "#0f0f0f",
+  "disableBackHistoryAPI": true,
+  "supportPortraitMode": false,
+  "requiredACG": []
+}
