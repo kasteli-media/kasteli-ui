@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Fixed TV canvas: webOS renders web apps at 1920x1080 -->
+    <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+    <title>XStream TV</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+    <style>
+      html, body, #root { width: 100%; height: 100%; }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #0f0f0f; overflow: hidden; }
+      /* The TV has no pointer worth showing unless the Magic Remote wakes it */
+      ::-webkit-scrollbar { width: 0; height: 0; }
+      img { -webkit-user-drag: none; }
+      #shell { position: fixed; left: 0; right: 0; top: 46%; text-align: center; color: #aaa; font: 28px sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="shell"></div>
+    <!-- tv-config.js: datos del proveedor, solo en el paquete. build.js: versión que trae. -->
+    <script src="tv-config.js"></script>
+    <script src="build.js"></script>
+    <script src="shell.js"></script>
+  </body>
+</html>
